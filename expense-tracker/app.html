@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Dashboard · Expense Tracker</title>
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("pet_theme") || "dark";
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="layout">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-logo">&#x1F4B0;</span> Expense Tracker</div>
+      <nav class="nav" id="nav">
+        <a href="#dashboard" data-view="dashboard"><span class="ico">&#x1F4CA;</span><span>Dashboard</span></a>
+        <a href="#transactions" data-view="transactions"><span class="ico">&#x1F9FE;</span><span>Transactions</span></a>
+        <a href="#budgets" data-view="budgets"><span class="ico">&#x1F3AF;</span><span>Budgets</span></a>
+        <a href="#categories" data-view="categories"><span class="ico">&#x1F3F7;&#xFE0F;</span><span>Categories</span></a>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="user-chip"><strong id="userName"></strong><span id="userEmail"></span></div>
+        <button class="btn btn-ghost btn-sm" id="themeBtn" type="button">&#x2600;&#xFE0F; Light mode</button>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Log out</button>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <h1 id="pageTitle">Dashboard</h1>
+        <div class="topbar-actions">
+          <button class="btn btn-ghost btn-sm mobile-only" id="themeBtnMobile" type="button">&#x1F313;</button>
+          <button class="btn btn-ghost btn-sm mobile-only" id="logoutBtnMobile" type="button">Log out</button>
+          <input type="month" id="monthPicker" aria-label="Month" />
+          <button class="btn" id="addTxBtn" type="button">+ Add transaction</button>
+        </div>
+      </header>
+
+      <!-- Dashboard -->
+      <section class="view" id="view-dashboard">
+        <div class="stats">
+          <div class="card stat"><div class="label">Income</div><div class="value income" id="sIncome"></div><div class="hint">this month</div></div>
+          <div class="card stat"><div class="label">Expenses</div><div class="value expense" id="sExpense"></div><div class="hint">this month</div></div>
+          <div class="card stat"><div class="label">Balance</div><div class="value" id="sBalance"></div><div class="hint" id="sSavings"></div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3>Spending by category</h3>
+            <div class="chart-box"><canvas id="catChart"></canvas></div>
+            <div class="empty" id="catChartEmpty" hidden>No expenses in this month yet.</div>
+          </div>
+          <div class="card">
+            <h3>Income vs expenses (last 6 months)</h3>
+            <div class="chart-box"><canvas id="trendChart"></canvas></div>
+          </div>
+        </div>
+
+        <div class="grid-2b">
+          <div class="card">
+            <div class="card-head"><h3>Recent transactions</h3><a href="#transactions" class="btn btn-ghost btn-sm" style="text-decoration:none">View all</a></div>
+            <div class="table-wrap" id="recentTable"></div>
+          </div>
+          <div class="card">
+            <div class="card-head"><h3>Budget status</h3><a href="#budgets" class="btn btn-ghost btn-sm" style="text-decoration:none">Manage</a></div>
+            <div id="budgetMini"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Transactions -->
+      <section class="view" id="view-transactions">
+        <div class="card">
+          <div class="filters">
+            <input type="search" id="fSearch" placeholder="Search notes or category…" />
+            <select id="fType">
+              <option value="">All types</option>
+              <option value="expense">Expenses</option>
+              <option value="income">Income</option>
+            </select>
+            <select id="fCategory"></select>
+            <input type="month" id="fMonth" aria-label="Filter by month" />
+            <button class="btn btn-ghost btn-sm" id="fReset" type="button">Reset</button>
+          </div>
+          <div class="table-wrap" id="txTable"></div>
+        </div>
+      </section>
+
+      <!-- Budgets -->
+      <section class="view" id="view-budgets">
+        <div class="card-head">
+          <p style="color:var(--muted)">Monthly spending limits. Progress is based on the month selected above.</p>
+          <button class="btn" id="addBudgetBtn" type="button">+ Add budget</button>
+        </div>
+        <div class="budget-grid" id="budgetGrid"></div>
+      </section>
+
+      <!-- Categories -->
+      <section class="view" id="view-categories">
+        <div class="card-head">
+          <p style="color:var(--muted)">Organise your money with your own categories.</p>
+          <button class="btn" id="addCatBtn" type="button">+ Add category</button>
+        </div>
+        <h3 style="margin:0.6rem 0">Expense categories</h3>
+        <div class="cat-grid" id="catGridExpense"></div>
+        <h3 style="margin:1.4rem 0 0.6rem">Income categories</h3>
+        <div class="cat-grid" id="catGridIncome"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Transaction dialog -->
+  <dialog id="txDialog">
+    <form id="txForm" method="dialog" novalidate>
+      <h2 id="txDialogTitle">Add transaction</h2>
+      <div class="type-switch">
+        <input type="radio" name="type" id="typeExpense" value="expense" checked />
+        <label for="typeExpense" class="l-expense">Expense</label>
+        <input type="radio" name="type" id="typeIncome" value="income" />
+        <label for="typeIncome" class="l-income">Income</label>
+      </div>
+      <div class="row-2">
+        <div class="field"><label for="txAmount">Amount (ETB)</label><input id="txAmount" type="number" min="0.01" step="0.01" placeholder="0.00" required /></div>
+        <div class="field"><label for="txDate">Date</label><input id="txDate" type="date" required /></div>
+      </div>
+      <div class="row-2">
+        <div class="field"><label for="txCategory">Category</label><select id="txCategory" required></select></div>
+        <div class="field"><label for="txPayment">Payment method</label><select id="txPayment"></select></div>
+      </div>
+      <div class="field"><label for="txNote">Note (optional)</label><input id="txNote" type="text" maxlength="120" placeholder="e.g. Groceries" /></div>
+      <p class="error-text" id="txError"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Budget dialog -->
+  <dialog id="budgetDialog">
+    <form id="budgetForm" method="dialog" novalidate>
+      <h2 id="budgetDialogTitle">Add budget</h2>
+      <div class="field"><label for="bCategory">Category</label><select id="bCategory"></select></div>
+      <div class="field"><label for="bLimit">Monthly limit (ETB)</label><input id="bLimit" type="number" min="1" step="1" required /></div>
+      <p class="error-text" id="budgetError"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Category dialog -->
+  <dialog id="catDialog">
+    <form id="catForm" method="dialog" novalidate>
+      <h2 id="catDialogTitle">Add category</h2>
+      <div class="field"><label for="cName">Name</label><input id="cName" type="text" maxlength="30" required /></div>
+      <div class="row-2">
+        <div class="field"><label for="cType">Type</label>
+          <select id="cType"><option value="expense">Expense</option><option value="income">Income</option></select></div>
+        <div class="field"><label for="cColor">Colour</label><input id="cColor" type="color" value="#5b8def" /></div>
+      </div>
+      <p class="error-text" id="catError"></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Cancel</button>
+        <button class="btn" type="submit">Save</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="toast" id="toast" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

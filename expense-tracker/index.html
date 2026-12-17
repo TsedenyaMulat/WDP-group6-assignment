@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Sign in · Expense Tracker</title>
+  <script>
+    document.documentElement.dataset.theme = localStorage.getItem("pet_theme") || "dark";
+  </script>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div class="auth-wrap">
+    <div class="auth-card">
+      <div class="brand"><span class="brand-logo">&#x1F4B0;</span> Expense Tracker</div>
+      <p class="auth-sub">Know where every birr goes.</p>
+
+      <div class="tabs" role="tablist">
+        <button class="tab active" data-tab="login" type="button">Log in</button>
+        <button class="tab" data-tab="register" type="button">Register</button>
+      </div>
+
+      <form id="loginForm" novalidate>
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input id="loginEmail" type="email" autocomplete="email" placeholder="you@example.com" required />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input id="loginPassword" type="password" autocomplete="current-password" required />
+        </div>
+        <p class="error-text" id="loginError"></p>
+        <button class="btn btn-block" type="submit">Log in</button>
+      </form>
+
+      <form id="registerForm" novalidate hidden>
+        <div class="field">
+          <label for="regName">Full name</label>
+          <input id="regName" type="text" autocomplete="name" required />
+        </div>
+        <div class="field">
+          <label for="regEmail">Email</label>
+          <input id="regEmail" type="email" autocomplete="email" required />
+        </div>
+        <div class="row-2">
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <input id="regPassword" type="password" autocomplete="new-password" minlength="6" required />
+          </div>
+          <div class="field">
+            <label for="regConfirm">Confirm</label>
+            <input id="regConfirm" type="password" autocomplete="new-password" required />
+          </div>
+        </div>
+        <p class="error-text" id="registerError"></p>
+        <button class="btn btn-block" type="submit">Create account</button>
+      </form>
+
+      <div class="divider">or</div>
+      <button class="btn btn-ghost btn-block" id="demoBtn" type="button">Try the demo account</button>
+    </div>
+  </div>
+
+  <script src="js/store.js"></script>
+  <script>
+    if (Store.session()) location.replace("app.html");
+
+    const $ = (id) => document.getElementById(id);
+    const emailOk = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => {
+        document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t === tab));
+        $("loginForm").hidden = tab.dataset.tab !== "login";
+        $("registerForm").hidden = tab.dataset.tab !== "register";
+      });
+    });
+
+    $("loginForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const email = $("loginEmail").value, pass = $("loginPassword").value;
+      if (!emailOk(email) || !pass) return ($("loginError").textContent = "Enter a valid email and your password.");
+      try {
+        Store.login(email, pass);
+        location.href = "app.html";
+      } catch (err) {
+        $("loginError").textContent = err.message;
+      }
+    });
+
+    $("registerForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("regName").value, email = $("regEmail").value;
+      const pass = $("regPassword").value, confirm = $("regConfirm").value;
+      const err = $("registerError");
+      if (name.trim().length < 2) return (err.textContent = "Please enter your name.");
+      if (!emailOk(email)) return (err.textContent = "Enter a valid email address.");
+      if (pass.length < 6) return (err.textContent = "Password must be at least 6 characters.");
+      if (pass !== confirm) return (err.textContent = "Passwords do not match.");
+      try {
+        Store.register(name, email, pass);
+        location.href = "app.html";
+      } catch (ex) {
+        err.textContent = ex.message;
+      }
+    });
+
+    $("demoBtn").addEventListener("click", () => {
+      Store.loginDemo();
+      location.href = "app.html";
+    });
+  </script>
+</body>
+</html>
